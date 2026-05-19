@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SciPM" />
+  <meta name="description" content="Gestão de Produção Científica — PMBOK + Scrum + Kanban" />
+  <title>SciPM — Gestão Científica</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --c-accent: #1D9E75;
+      --c-accent2: #378ADD;
+      --c-warn: #BA7517;
+      --c-danger: #E24B4A;
+      --c-bg: #ffffff;
+      --c-bg2: #f5f5f0;
+      --c-border: rgba(0,0,0,0.12);
+      --c-text: #1a1a18;
+      --c-text2: #666660;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --c-bg: #1a1a18;
+        --c-bg2: #242422;
+        --c-border: rgba(255,255,255,0.12);
+        --c-text: #f0f0ec;
+        --c-text2: #999990;
+      }
+    }
+    html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--c-bg2); color: var(--c-text); font-size: 14px; }
+
+    /* SPLASH */
+    #splash {
+      position: fixed; inset: 0; background: #1D9E75;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 999; transition: opacity .5s;
+    }
+    #splash .s-icon { width: 72px; height: 72px; background: rgba(255,255,255,.2); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+    #splash h1 { color: #fff; font-size: 24px; font-weight: 600; }
+    #splash p { color: rgba(255,255,255,.75); font-size: 13px; margin-top: 6px; }
+    #splash .loader { margin-top: 32px; width: 40px; height: 4px; background: rgba(255,255,255,.3); border-radius: 2px; overflow: hidden; }
+    #splash .loader-bar { height: 100%; width: 0; background: #fff; border-radius: 2px; animation: load 1.5s ease forwards; }
+    @keyframes load { to { width: 100%; } }
+
+    /* APP LAYOUT */
+    #app { display: flex; flex-direction: column; height: 100%; }
+
+    /* HEADER */
+    .app-header {
+      background: var(--c-bg); border-bottom: 0.5px solid var(--c-border);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .app-logo { display: flex; align-items: center; gap: 10px; }
+    .app-logo .dot { width: 34px; height: 34px; border-radius: 10px; background: #1D9E75; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; flex-shrink: 0; }
+    .app-logo h1 { font-size: 15px; font-weight: 600; line-height: 1.2; }
+    .app-logo span { font-size: 10px; color: var(--c-text2); }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .user-pill {
+      display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+      background: var(--c-bg2); border-radius: 20px; border: 0.5px solid var(--c-border);
+      cursor: pointer; font-size: 12px; font-weight: 500;
+    }
+    .user-dot { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; }
+    .sync-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--c-bg2); border: 0.5px solid var(--c-border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; color: var(--c-text2); }
+    .sync-btn.syncing { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      background: var(--c-bg); border-top: 0.5px solid var(--c-border);
+      display: flex; flex-shrink: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px 4px; cursor: pointer; border: none; background: none; color: var(--c-text2);
+      font-size: 10px; gap: 3px; transition: color .15s; min-height: 56px;
+    }
+    .nav-item i { font-size: 20px; }
+    .nav-item.active { color: #1D9E75; }
+    .nav-item.active i { font-size: 21px; }
+
+    /* CONTENT */
+    .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .page { display: none; padding: 14px; min-height: 100%; }
+    .page.active { display: block; }
+
+    /* CARDS */
+    .card { background: var(--c-bg); border: 0.5px solid var(--c-border); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; }
+    .card-title { font-size: 12px; font-weight: 500; color: var(--c-text2); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+
+    /* METRICS */
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .metric-card { background: var(--c-bg); border: 0.5px solid var(--c-border); border-radius: var(--radius-lg); padding: 12px; }
+    .metric-label { font-size: 11px; color: var(--c-text2); margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+    .metric-value { font-size: 24px; font-weight: 600; line-height: 1; }
+    .metric-sub { font-size: 11px; color: var(--c-text2); margin-top: 3px; }
+    .progress-bar { height: 5px; background: var(--c-bg2); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+
+    /* BADGES */
+    .badge { display: inline-flex; align-items: center; font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+    .b-green { background: #E1F5EE; color: #0F6E56; }
+    .b-blue { background: #E6F1FB; color: #185FA5; }
+    .b-amber { background: #FAEEDA; color: #854F0B; }
+    .b-red { background: #FCEBEB; color: #A32D2D; }
+    .b-gray { background: var(--c-bg2); color: var(--c-text2); }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: var(--radius-md); font-size: 13px; cursor: pointer; border: 0.5px solid var(--c-border); background: var(--c-bg); color: var(--c-text); transition: all .15s; font-family: inherit; }
+    .btn-primary { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-danger { background: #FCEBEB; color: #A32D2D; border-color: #F09595; }
+    .btn-block { width: 100%; justify-content: center; }
+
+    /* KANBAN (horizontal scroll) */
+    .kanban-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; }
+    .kanban-col { min-width: 240px; max-width: 260px; background: var(--c-bg2); border-radius: var(--radius-lg); padding: 10px; border: 0.5px solid var(--c-border); flex-shrink: 0; scroll-snap-align: start; }
+    .kanban-col-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kanban-col-name { font-size: 12px; font-weight: 600; }
+    .kanban-count { font-size: 10px; background: var(--c-border); color: var(--c-text2); border-radius: 10px; padding: 1px 7px; }
+    .kanban-card { background: var(--c-bg); border: 0.5px solid var(--c-border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 7px; }
+    .kanban-card-title { font-size: 13px; font-weight: 500; margin-bottom: 5px; line-height: 1.3; }
+    .kanban-card-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .kanban-actions { display: flex; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+    .kanban-actions button { font-size: 10px; padding: 3px 7px; border-radius: 6px; border: 0.5px solid var(--c-border); background: var(--c-bg2); color: var(--c-text2); cursor: pointer; white-space: nowrap; }
+    .kanban-actions .del-btn { color: #A32D2D; border-color: #F09595; background: #FCEBEB; }
+
+    /* SPRINT TASKS */
+    .sprint-block { background: var(--c-bg); border: 0.5px solid var(--c-border); border-radius: var(--radius-lg); padding: 12px; margin-bottom: 12px; }
+    .sprint-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
+    .sprint-name { font-size: 14px; font-weight: 600; }
+    .sprint-goal { font-size: 11px; color: var(--c-text2); margin-bottom: 8px; line-height: 1.4; }
+    .task-row { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 0.5px solid var(--c-border); }
+    .task-check { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--c-border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .15s; }
+    .task-check.done { background: #1D9E75; border-color: #1D9E75; }
+    .task-text { flex: 1; font-size: 13px; line-height: 1.4; }
+    .task-text.done { text-decoration: line-through; color: var(--c-text2); }
+    .task-del { font-size: 16px; color: var(--c-text2); cursor: pointer; padding: 4px; flex-shrink: 0; }
+
+    /* RISK TABLE */
+    .risk-item { background: var(--c-bg); border: 0.5px solid var(--c-border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 8px; }
+    .risk-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .risk-badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+    .risk-resp { font-size: 12px; color: var(--c-text2); line-height: 1.4; }
+
+    /* STAKEHOLDERS */
+    .stake-item { background: var(--c-bg); border: 0.5px solid var(--c-border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .stake-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+    .stake-info { flex: 1; }
+    .stake-name { font-size: 13px; font-weight: 600; }
+    .stake-role { font-size: 11px; color: var(--c-text2); margin-top: 1px; }
+
+    /* QUALITY */
+    .quality-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid var(--c-border); }
+    .quality-item:last-child { border-bottom: none; }
+
+    /* LOG */
+    .log-item { padding: 8px 0; border-bottom: 0.5px solid var(--c-border); }
+    .log-item:last-child { border-bottom: none; }
+    .log-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 2px; }
+    .log-time { font-size: 10px; color: var(--c-text2); }
+    .log-user { font-size: 11px; font-weight: 600; }
+    .log-text { font-size: 12px; color: var(--c-text2); line-height: 1.4; }
+
+    /* SECTION HEADER */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .section-title { font-size: 16px; font-weight: 600; }
+    .section-sub { font-size: 11px; color: var(--c-text2); margin-top: 1px; }
+
+    /* MODAL */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 500; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet { background: var(--c-bg); border-radius: 20px 20px 0 0; width: 100%; max-width: 560px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0)); max-height: 90vh; overflow-y: auto; }
+    .modal-handle { width: 36px; height: 4px; background: var(--c-border); border-radius: 2px; margin: 0 auto 16px; }
+    .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--c-text2); margin-bottom: 5px; font-weight: 500; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 0.5px solid var(--c-border); border-radius: var(--radius-md); font-size: 14px; background: var(--c-bg2); color: var(--c-text); font-family: inherit; -webkit-appearance: none; }
+    .form-group textarea { height: 80px; resize: none; }
+    .modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-btns .btn { flex: 1; justify-content: center; }
+
+    /* USER SELECTOR */
+    .user-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .user-sel-item { flex: 1; min-width: 80px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: var(--radius-md); border: 2px solid transparent; cursor: pointer; transition: border-color .15s; background: var(--c-bg2); }
+    .user-sel-item.selected { border-color: #1D9E75; }
+    .user-sel-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+    .user-sel-name { font-size: 11px; font-weight: 500; text-align: center; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: calc(70px + env(safe-area-inset-bottom, 0)); left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a18; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; z-index: 999; opacity: 0; transition: all .3s; white-space: nowrap; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* INSTALL BANNER */
+    .install-banner { background: #E1F5EE; border: 0.5px solid #9FE1CB; border-radius: var(--radius-md); padding: 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+    .install-banner i { font-size: 22px; color: #1D9E75; flex-shrink: 0; }
+    .install-banner-text { flex: 1; font-size: 12px; color: #0F6E56; line-height: 1.4; }
+    .install-banner-text strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .install-close { color: #0F6E56; cursor: pointer; font-size: 18px; flex-shrink: 0; }
+
+    .empty { text-align: center; padding: 30px 16px; color: var(--c-text2); font-size: 13px; }
+    .empty i { font-size: 32px; display: block; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="s-icon"><i class="ti ti-flask" style="font-size:36px;color:#fff;"></i></div>
+  <h1>SciPM</h1>
+  <p>Gestão de Produção Científica</p>
+  <div class="loader"><div class="loader-bar"></div></div>
+</div>
+
+<div id="app" style="display:none;">
+  <div class="app-header">
+    <div class="app-logo">
+      <div class="dot"><i class="ti ti-flask"></i></div>
+      <div>
+        <h1>SciPM</h1>
+        <span>PMBOK · Scrum · Kanban</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="sync-btn" id="sync-btn" title="Sincronizar"><i class="ti ti-refresh"></i></div>
+      <div class="user-pill" id="user-pill-btn">
+        <div class="user-dot" id="user-dot-header"></div>
+        <span id="user-name-header">Pesq. 1</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content" id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div id="install-banner-wrap"></div>
+      <div class="metrics-grid" id="metrics-grid"></div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-rotate-clockwise"></i> Progresso dos Sprints</div>
+        <div id="sprint-progress"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-activity"></i> Atividade recente</div>
+        <div id="recent-log"></div>
+      </div>
+    </div>
+
+    <!-- KANBAN -->
+    <div class="page" id="page-kanban">
+      <div class="section-header">
+        <div><div class="section-title">Kanban</div><div class="section-sub">Controle visual do fluxo</div></div>
+        <button class="btn btn-primary btn-sm" id="add-kanban-btn"><i class="ti ti-plus"></i> Nova</button>
+      </div>
+      <div class="kanban-scroll" id="kanban-board"></div>
+    </div>
+
+    <!-- SPRINTS -->
+    <div class="page" id="page-sprints">
+      <div class="section-header">
+        <div><div class="section-title">Sprints</div><div class="section-sub">Ciclos iterativos quinzenais</div></div>
+        <button class="btn btn-primary btn-sm" id="add-sprint-btn"><i class="ti ti-plus"></i> Tarefa</button>
+      </div>
+      <div id="sprints-list"></div>
+    </div>
+
+    <!-- RISCOS + STAKEHOLDERS + QUALIDADE (PMBOK tab) -->
+    <div class="page" id="page-pmbok">
+      <div style="display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;">
+        <button class="btn btn-sm pmbok-tab active" data-ptab="riscos">Riscos</button>
+        <button class="btn btn-sm pmbok-tab" data-ptab="stakeholders">Stakeholders</button>
+        <button class="btn btn-sm pmbok-tab" data-ptab="qualidade">Qualidade</button>
+      </div>
+      <div id="pmbok-riscos">
+        <div class="section-header">
+          <div><div class="section-title">Riscos</div><div class="section-sub">PMBOK — identificação e resposta</div></div>
+          <button class="btn btn-primary btn-sm" id="add-risk-btn"><i class="ti ti-plus"></i> Novo</button>
+        </div>
+        <div id="risks-list"></div>
+      </div>
+      <div id="pmbok-stakeholders" style="display:none;">
+        <div class="section-header">
+          <div><div class="section-title">Stakeholders</div><div class="section-sub">PMBOK — partes interessadas</div></div>
+          <button class="btn btn-primary btn-sm" id="add-stake-btn"><i class="ti ti-plus"></i> Novo</button>
+        </div>
+        <div id="stakes-list"></div>
+      </div>
+      <div id="pmbok-qualidade" style="display:none;">
+        <div class="section-header">
+          <div><div class="section-title">Qualidade</div><div class="section-sub">PMBOK — critérios e checklist</div></div>
+          <button class="btn btn-primary btn-sm" id="add-quality-btn"><i class="ti ti-plus"></i> Critério</button>
+        </div>
+        <div class="card" id="quality-list"></div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="page" id="page-log">
+      <div class="section-header">
+        <div><div class="section-title">Registro</div><div class="section-sub">Rastreabilidade total</div></div>
+      </div>
+      <div class="card" id="full-log"></div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="dashboard"><i class="ti ti-layout-dashboard"></i><span>Início</span></button>
+    <button class="nav-item" data-page="kanban"><i class="ti ti-columns"></i><span>Kanban</span></button>
+    <button class="nav-item" data-page="sprints"><i class="ti ti-rotate-clockwise"></i><span>Sprints</span></button>
+    <button class="nav-item" data-page="pmbok"><i class="ti ti-shield-check"></i><span>PMBOK</span></button>
+    <button class="nav-item" data-page="log"><i class="ti ti-history"></i><span>Log</span></button>
+  </nav>
+</div>
+
+<!-- MODALS -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">Adicionar</div>
+    <div id="modal-body"></div>
+    <div class="modal-btns">
+      <button class="btn" id="modal-cancel">Cancelar</button>
+      <button class="btn btn-primary" id="modal-save">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER PICKER -->
+<div class="modal-backdrop" id="user-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Quem é você?</div>
+    <div class="user-selector" id="user-selector"></div>
+    <button class="btn btn-primary btn-block" id="user-confirm">Confirmar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const USERS = [
+  { id: 'u1', name: 'Pesq. 1', color: '#E1F5EE', tc: '#0F6E56' },
+  { id: 'u2', name: 'Pesq. 2', color: '#E6F1FB', tc: '#185FA5' },
+  { id: 'u3', name: 'Pesq. 3', color: '#FAEEDA', tc: '#854F0B' },
+  { id: 'u4', name: 'Pesq. 4', color: '#EEEDFE', tc: '#3C3489' },
+  { id: 'u5', name: 'Pesq. 5', color: '#FAECE7', tc: '#993C1D' },
+];
+const COLS = ['Backlog','A fazer','Em andamento','Revisão','Concluído'];
+const SPRINTS = [
+  { id:'s1', name:'Sprint 1', dates:'Semana 1–2', goal:'Revisão de literatura e protocolo de pesquisa' },
+  { id:'s2', name:'Sprint 2', dates:'Semana 3–4', goal:'Coleta de dados e referencial teórico' },
+  { id:'s3', name:'Sprint 3', dates:'Semana 5–6', goal:'Análise dos dados e redação parcial' },
+  { id:'s4', name:'Sprint 4', dates:'Semana 7–8', goal:'Revisão, formatação e submissão do artigo' },
+];
+
+let state, currentUser, modalCb, syncTimer, currentPmbok='riscos';
+const STORAGE_KEY = 'scipm-v2-state';
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function ts() { return new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function U(id) { return USERS.find(u=>u.id===id)||USERS[0]; }
+function toast(m) {
+  const t=document.getElementById('toast');
+  t.textContent=m; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+function log(text) {
+  if(!state) return;
+  state.log.unshift({time:ts(),user:currentUser.name,text});
+  if(state.log.length>150) state.log=state.log.slice(0,150);
+}
+
+function defaultState() {
+  return {
+    kanban:{
+      'Backlog':[
+        {id:'k1',title:'Definir problema de pesquisa',assignee:'u1',priority:'alta'},
+        {id:'k2',title:'Levantamento bibliográfico inicial',assignee:'u2',priority:'alta'},
+        {id:'k3',title:'Construção do referencial teórico',assignee:'u3',priority:'media'},
+      ],
+      'A fazer':[{id:'k4',title:'Elaborar protocolo de pesquisa',assignee:'u1',priority:'alta'}],
+      'Em andamento':[{id:'k5',title:'Revisão sistemática da literatura',assignee:'u2',priority:'alta'}],
+      'Revisão':[],'Concluído':[]
+    },
+    sprints:{
+      s1:[
+        {id:'t1',text:'Reunião de kickoff da equipe',done:false,assignee:'u1'},
+        {id:'t2',text:'Definir pergunta de pesquisa',done:false,assignee:'u1'},
+        {id:'t3',text:'Mapeamento das bases de dados',done:false,assignee:'u2'},
+        {id:'t4',text:'Protocolo de revisão bibliográfica',done:false,assignee:'u3'},
+      ],
+      s2:[
+        {id:'t5',text:'Coleta de artigos nas bases',done:false,assignee:'u2'},
+        {id:'t6',text:'Fichamento e análise crítica',done:false,assignee:'u3'},
+        {id:'t7',text:'Redigir referencial teórico',done:false,assignee:'u4'},
+        {id:'t8',text:'Reunião de revisão Sprint 2',done:false,assignee:'u5'},
+      ],
+      s3:[
+        {id:'t9',text:'Análise dos dados',done:false,assignee:'u4'},
+        {id:'t10',text:'Redigir metodologia',done:false,assignee:'u1'},
+        {id:'t11',text:'Redigir resultados e discussão',done:false,assignee:'u5'},
+        {id:'t12',text:'Revisão interna por pares',done:false,assignee:'u2'},
+      ],
+      s4:[
+        {id:'t13',text:'Revisão geral do artigo',done:false,assignee:'u3'},
+        {id:'t14',text:'Ajuste conforme normas da revista',done:false,assignee:'u4'},
+        {id:'t15',text:'Formatação final e referências',done:false,assignee:'u5'},
+        {id:'t16',text:'Submissão do artigo',done:false,assignee:'u1'},
+      ],
+    },
+    risks:[
+      {id:'r1',desc:'Atraso na coleta de dados',prob:'Média',impact:'Alto',resp:'Replanejamento do sprint',owner:'u1'},
+      {id:'r2',desc:'Indisponibilidade de membro',prob:'Baixa',impact:'Alto',resp:'Redistribuição de tarefas',owner:'u5'},
+      {id:'r3',desc:'Falta de acesso a bases de dados',prob:'Baixa',impact:'Médio',resp:'Repositórios alternativos',owner:'u2'},
+      {id:'r4',desc:'Inconsistência metodológica',prob:'Média',impact:'Alto',resp:'Revisão por pares interna',owner:'u3'},
+    ],
+    stakeholders:[
+      {id:'st1',name:'Orientador(a)',role:'Líder científico / validação',influence:'Alta',engagement:'Ativo'},
+      {id:'st2',name:'Pesquisador 2',role:'Co-autor / coleta de dados',influence:'Alta',engagement:'Ativo'},
+      {id:'st3',name:'Pesquisador 3',role:'Co-autor / análise',influence:'Alta',engagement:'Ativo'},
+      {id:'st4',name:'Pesquisador 4',role:'Co-autor / redação',influence:'Alta',engagement:'Ativo'},
+      {id:'st5',name:'Pesquisador 5',role:'Co-autor / formatação',influence:'Alta',engagement:'Ativo'},
+    ],
+    quality:[
+      {id:'q1',criterion:'Pergunta de pesquisa claramente definida',done:false},
+      {id:'q2',criterion:'Metodologia alinhada ao referencial teórico',done:false},
+      {id:'q3',criterion:'Fontes primárias e secundárias adequadas',done:false},
+      {id:'q4',criterion:'Análise dos dados consistente e fundamentada',done:false},
+      {id:'q5',criterion:'Resultados respondem à pergunta de pesquisa',done:false},
+      {id:'q6',criterion:'Conclusões coerentes com os resultados',done:false},
+      {id:'q7',criterion:'Normas ABNT/Vancouver aplicadas',done:false},
+      {id:'q8',criterion:'Revisão ortográfica e gramatical',done:false},
+      {id:'q9',criterion:'Abstract em inglês revisado',done:false},
+      {id:'q10',criterion:'Artigo atende às normas da revista alvo',done:false},
+    ],
+    log:[{time:ts(),user:'Sistema',text:'SciPM iniciado — equipe de 5 pesquisadores.'}],
+  };
+}
+
+// ---- STORAGE (Firebase Realtime DB via REST — sem SDK, sem login) ----
+// Usamos localStorage como cache local + sincronização via fetch
+const FIREBASE_URL = 'https://scipm-app-default-rtdb.firebaseio.com/state.json';
+
+async function loadState() {
+  // Carrega do localStorage primeiro (offline)
+  const local = localStorage.getItem(STORAGE_KEY);
+  if (local) { try { state = JSON.parse(local); } catch(e) { state = defaultState(); } }
+  else { state = defaultState(); }
+  render();
+  // Depois busca do servidor
+  await syncFromServer();
+}
+
+async function syncFromServer() {
+  setSyncing(true);
+  try {
+    const r = await fetch(FIREBASE_URL, {cache:'no-store'});
+    if (r.ok) {
+      const remote = await r.json();
+      if (remote && remote.log) {
+        // Merge: se remoto for mais novo (mais entradas de log), usa remoto
+        if (!state || !state.log || (remote.log.length >= state.log.length)) {
+          state = remote;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          render();
+        }
+      }
+    }
+  } catch(e) { /* offline */ }
+  setSyncing(false);
+}
+
+async function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  setSyncing(true);
+  try {
+    await fetch(FIREBASE_URL, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(state),
+    });
+    toast('Salvo e sincronizado ✓');
+  } catch(e) {
+    toast('Salvo localmente (offline)');
+  }
+  setSyncing(false);
+}
+
+function setSyncing(v) {
+  document.getElementById('sync-btn').classList.toggle('syncing', v);
+}
+
+function schedSave() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(saveState, 800);
+}
+
+// ---- RENDER ----
+function render() {
+  renderDashboard();
+  renderKanban();
+  renderSprints();
+  renderRisks();
+  renderStakes();
+  renderQuality();
+  renderLog();
+  renderUserHeader();
+}
+
+function renderUserHeader() {
+  const u = currentUser || USERS[0];
+  const dot = document.getElementById('user-dot-header');
+  dot.style.background = u.color;
+  dot.style.color = u.tc;
+  dot.textContent = u.name.slice(-1);
+  document.getElementById('user-name-header').textContent = u.name;
+}
+
+function renderDashboard() {
+  if (!state) return;
+  const allTasks = Object.values(state.sprints).flat();
+  const done = allTasks.filter(t=>t.done).length;
+  const total = allTasks.length;
+  const allK = Object.values(state.kanban).flat();
+  const kDone = (state.kanban['Concluído']||[]).length;
+  const qDone = state.quality.filter(q=>q.done).length;
+  const rHigh = state.risks.filter(r=>r.impact==='Alto').length;
+
+  document.getElementById('metrics-grid').innerHTML = `
+    <div class="metric-card">
+      <div class="metric-label"><i class="ti ti-check" style="font-size:13px"></i> Tarefas</div>
+      <div class="metric-value">${done}<span style="font-size:15px;color:var(--c-text2)">/${total}</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${total?Math.round(done/total*100):0}%;background:#1D9E75"></div></div>
+      <div class="metric-sub">${total?Math.round(done/total*100):0}% sprints</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label"><i class="ti ti-columns" style="font-size:13px"></i> Kanban</div>
+      <div class="metric-value">${kDone}<span style="font-size:15px;color:var(--c-text2)">/${allK.length}</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${allK.length?Math.round(kDone/allK.length*100):0}%;background:#378ADD"></div></div>
+      <div class="metric-sub">${allK.length?Math.round(kDone/allK.length*100):0}% concluído</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label"><i class="ti ti-checkbox" style="font-size:13px"></i> Qualidade</div>
+      <div class="metric-value">${qDone}<span style="font-size:15px;color:var(--c-text2)">/${state.quality.length}</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${state.quality.length?Math.round(qDone/state.quality.length*100):0}%;background:#BA7517"></div></div>
+      <div class="metric-sub">${state.quality.length?Math.round(qDone/state.quality.length*100):0}% aprovado</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label"><i class="ti ti-alert-triangle" style="font-size:13px"></i> Riscos altos</div>
+      <div class="metric-value" style="color:${rHigh>2?'#E24B4A':'inherit'}">${rHigh}</div>
+      <div class="metric-sub">${state.risks.length} registrados</div>
+    </div>`;
+
+  document.getElementById('sprint-progress').innerHTML = SPRINTS.map(sp => {
+    const tasks = state.sprints[sp.id]||[];
+    const d = tasks.filter(t=>t.done).length;
+    const pct = tasks.length?Math.round(d/tasks.length*100):0;
+    return `<div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">
+        <span style="font-weight:600">${sp.name}</span><span style="color:var(--c-text2)">${d}/${tasks.length} · ${pct}%</span>
+      </div>
+      <div style="font-size:10px;color:var(--c-text2);margin-bottom:3px">${sp.goal}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:#1D9E75"></div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('recent-log').innerHTML = state.log.slice(0,6).map(l=>`
+    <div class="log-item">
+      <div class="log-meta"><span class="log-time">${l.time}</span><span class="log-user">${l.user}</span></div>
+      <div class="log-text">${l.text}</div>
+    </div>`).join('') || '<div class="empty"><i class="ti ti-clock"></i>Sem atividades</div>';
+}
+
+function renderKanban() {
+  if (!state) return;
+  const pmap = {alta:'b-red',media:'b-amber',média:'b-amber',baixa:'b-green'};
+  document.getElementById('kanban-board').innerHTML = COLS.map(col=>{
+    const cards = state.kanban[col]||[];
+    return `<div class="kanban-col">
+      <div class="kanban-col-header">
+        <span class="kanban-col-name">${col}</span>
+        <span class="kanban-count">${cards.length}</span>
+      </div>
+      ${cards.map(c=>{
+        const u=U(c.assignee);
+        return `<div class="kanban-card">
+          <div class="kanban-card-title">${c.title}</div>
+          <div class="kanban-card-meta">
+            <span class="badge ${pmap[c.priority]||'b-gray'}">${c.priority||'—'}</span>
+            <span class="badge" style="background:${u.color};color:${u.tc}">${u.name}</span>
+          </div>
+          <div class="kanban-actions">
+            ${COLS.filter(nc=>nc!==col).map(nc=>`<button onclick="moveCard('${c.id}','${col}','${nc}')">→ ${nc}</button>`).join('')}
+            <button class="del-btn" onclick="delCard('${c.id}','${col}')">✕ Remover</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+
+function moveCard(id,from,to) {
+  const card = state.kanban[from].find(c=>c.id===id);
+  if (!card) return;
+  state.kanban[from] = state.kanban[from].filter(c=>c.id!==id);
+  state.kanban[to].push(card);
+  log(`Moveu "${card.title}" de "${from}" → "${to}"`);
+  schedSave(); render();
+}
+function delCard(id,col) {
+  const card = state.kanban[col].find(c=>c.id===id);
+  if (!card) return;
+  state.kanban[col] = state.kanban[col].filter(c=>c.id!==id);
+  log(`Removeu cartão "${card.title}"`);
+  schedSave(); render();
+}
+
+function renderSprints() {
+  if (!state) return;
+  document.getElementById('sprints-list').innerHTML = SPRINTS.map(sp=>{
+    const tasks = state.sprints[sp.id]||[];
+    const done = tasks.filter(t=>t.done).length;
+    const pct = tasks.length?Math.round(done/tasks.length*100):0;
+    const badge = done===tasks.length&&tasks.length>0?'b-green':done>0?'b-blue':'b-gray';
+    const btext = done===tasks.length&&tasks.length>0?'Concluído':done>0?'Em andamento':'Pendente';
+    return `<div class="sprint-block">
+      <div class="sprint-head">
+        <div>
+          <div class="sprint-name">${sp.name} <span style="font-size:11px;color:var(--c-text2);font-weight:400">${sp.dates}</span></div>
+        </div>
+        <span class="badge ${badge}">${btext}</span>
+      </div>
+      <div class="sprint-goal">${sp.goal}</div>
+      <div class="progress-bar" style="margin-bottom:10px">
+        <div class="progress-fill" style="width:${pct}%;background:#1D9E75"></div>
+      </div>
+      ${tasks.map(t=>{
+        const u=U(t.assignee);
+        return `<div class="task-row">
+          <div class="task-check ${t.done?'done':''}" onclick="toggleTask('${t.id}','${sp.id}')">
+            ${t.done?'<i class="ti ti-check" style="font-size:11px;color:#fff"></i>':''}
+          </div>
+          <span class="task-text ${t.done?'done':''}">${t.text}</span>
+          <span class="badge" style="background:${u.color};color:${u.tc};flex-shrink:0">${u.name}</span>
+          <span class="task-del" onclick="delTask('${t.id}','${sp.id}')"><i class="ti ti-x"></i></span>
+        </div>`;
+      }).join('')}
+      ${tasks.length===0?'<div style="font-size:12px;color:var(--c-text2);padding:6px 0">Nenhuma tarefa</div>':''}
+    </div>`;
+  }).join('');
+}
+
+function toggleTask(id,sid) {
+  const t=(state.sprints[sid]||[]).find(x=>x.id===id);
+  if (!t) return;
+  t.done=!t.done;
+  log(`${t.done?'Concluiu':'Reabriu'} tarefa "${t.text}"`);
+  schedSave(); render();
+}
+function delTask(id,sid) {
+  const t=(state.sprints[sid]||[]).find(x=>x.id===id);
+  if (!t) return;
+  state.sprints[sid]=state.sprints[sid].filter(x=>x.id!==id);
+  log(`Removeu tarefa "${t.text}"`);
+  schedSave(); render();
+}
+
+function renderRisks() {
+  if (!state) return;
+  const pc={Alta:'b-red',Média:'b-amber',Baixa:'b-green'};
+  const ic={Alto:'b-red',Médio:'b-amber',Baixo:'b-green'};
+  function prio(r) {
+    const s=(r.prob==='Alta'?3:r.prob==='Média'?2:1)*(r.impact==='Alto'?3:r.impact==='Médio'?2:1);
+    if(s>=6) return '<span class="badge b-red">Crítica</span>';
+    if(s>=3) return '<span class="badge b-amber">Moderada</span>';
+    return '<span class="badge b-green">Baixa</span>';
+  }
+  document.getElementById('risks-list').innerHTML = state.risks.map(r=>{
+    const u=U(r.owner);
+    return `<div class="risk-item">
+      <div class="risk-title">${r.desc}</div>
+      <div class="risk-badges">
+        <span class="badge ${pc[r.prob]||'b-gray'}">Prob: ${r.prob}</span>
+        <span class="badge ${ic[r.impact]||'b-gray'}">Impacto: ${r.impact}</span>
+        ${prio(r)}
+        <span class="badge" style="background:${u.color};color:${u.tc}">${u.name}</span>
+        <button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="delRisk('${r.id}')"><i class="ti ti-trash"></i></button>
+      </div>
+      <div class="risk-resp"><strong>Resposta:</strong> ${r.resp}</div>
+    </div>`;
+  }).join('') || '<div class="empty"><i class="ti ti-shield"></i>Nenhum risco</div>';
+}
+function delRisk(id) {
+  const r=state.risks.find(x=>x.id===id); if(!r) return;
+  state.risks=state.risks.filter(x=>x.id!==id);
+  log(`Removeu risco "${r.desc}"`); schedSave(); render();
+}
+
+function renderStakes() {
+  if (!state) return;
+  const bg=['#E1F5EE','#E6F1FB','#FAEEDA','#EEEDFE','#FAECE7'];
+  const tc=['#0F6E56','#185FA5','#854F0B','#3C3489','#993C1D'];
+  const ie={Alta:'b-red',Média:'b-amber',Baixa:'b-green'};
+  const ee={Ativo:'b-green',Apoiador:'b-blue',Neutro:'b-gray',Resistente:'b-red'};
+  document.getElementById('stakes-list').innerHTML = state.stakeholders.map((s,i)=>`
+    <div class="stake-item">
+      <div class="stake-avatar" style="background:${bg[i%5]};color:${tc[i%5]}">${s.name.slice(0,2).toUpperCase()}</div>
+      <div class="stake-info">
+        <div class="stake-name">${s.name}</div>
+        <div class="stake-role">${s.role}</div>
+        <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">
+          <span class="badge ${ie[s.influence]||'b-gray'}">Inf: ${s.influence}</span>
+          <span class="badge ${ee[s.engagement]||'b-gray'}">${s.engagement}</span>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="delStake('${s.id}')"><i class="ti ti-trash"></i></button>
+    </div>`).join('') || '<div class="empty"><i class="ti ti-users"></i>Nenhum stakeholder</div>';
+}
+function delStake(id) {
+  const s=state.stakeholders.find(x=>x.id===id); if(!s) return;
+  state.stakeholders=state.stakeholders.filter(x=>x.id!==id);
+  log(`Removeu stakeholder "${s.name}"`); schedSave(); render();
+}
+
+function renderQuality() {
+  if (!state) return;
+  document.getElementById('quality-list').innerHTML = state.quality.map(q=>`
+    <div class="quality-item">
+      <div class="task-check ${q.done?'done':''}" onclick="toggleQuality('${q.id}')">
+        ${q.done?'<i class="ti ti-check" style="font-size:11px;color:#fff"></i>':''}
+      </div>
+      <span class="task-text ${q.done?'done':''}" style="flex:1">${q.criterion}</span>
+      <span class="badge ${q.done?'b-green':'b-gray'}" style="flex-shrink:0">${q.done?'OK':'Pendente'}</span>
+      <span class="task-del" onclick="delQuality('${q.id}')"><i class="ti ti-x"></i></span>
+    </div>`).join('') || '<div class="empty">Nenhum critério</div>';
+}
+function toggleQuality(id) {
+  const q=state.quality.find(x=>x.id===id); if(!q) return;
+  q.done=!q.done;
+  log(`${q.done?'Aprovou':'Reabriu'} critério "${q.criterion}"`);
+  schedSave(); render();
+}
+function delQuality(id) {
+  const q=state.quality.find(x=>x.id===id); if(!q) return;
+  state.quality=state.quality.filter(x=>x.id!==id);
+  log(`Removeu critério "${q.criterion}"`); schedSave(); render();
+}
+
+function renderLog() {
+  if (!state) return;
+  document.getElementById('full-log').innerHTML = state.log.map(l=>`
+    <div class="log-item">
+      <div class="log-meta"><span class="log-time">${l.time}</span><span class="log-user">${l.user}</span></div>
+      <div class="log-text">${l.text}</div>
+    </div>`).join('') || '<div class="empty">Sem registros</div>';
+}
+
+// ---- MODALS ----
+const uOpts = USERS.map(u=>`<option value="${u.id}">${u.name}</option>`).join('');
+const spOpts = SPRINTS.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+
+function showModal(title, body, cb) {
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=body;
+  document.getElementById('modal').classList.add('open');
+  modalCb=cb;
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); modalCb=null; }
+
+document.getElementById('modal-cancel').onclick=closeModal;
+document.getElementById('modal-save').onclick=()=>{ if(modalCb) modalCb(); };
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+
+document.getElementById('add-kanban-btn').onclick=()=>{
+  const colOpts=COLS.map(c=>`<option>${c}</option>`).join('');
+  showModal('Nova tarefa — Kanban',`
+    <div class="form-group"><label>Título</label><input id="m1" placeholder="Descrição da tarefa" /></div>
+    <div class="form-group"><label>Coluna</label><select id="m2">${colOpts}</select></div>
+    <div class="form-group"><label>Prioridade</label><select id="m3"><option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa</option></select></div>
+    <div class="form-group"><label>Responsável</label><select id="m4">${uOpts}</select></div>`,
+  ()=>{
+    const t=document.getElementById('m1').value.trim(); if(!t) return;
+    const col=document.getElementById('m2').value;
+    state.kanban[col].push({id:uid(),title:t,assignee:document.getElementById('m4').value,priority:document.getElementById('m3').value});
+    log(`Adicionou "${t}" ao Kanban (${col})`); schedSave(); closeModal(); render();
+  });
+};
+
+document.getElementById('add-sprint-btn').onclick=()=>{
+  showModal('Nova tarefa — Sprint',`
+    <div class="form-group"><label>Descrição</label><input id="m1" placeholder="Descrição da tarefa" /></div>
+    <div class="form-group"><label>Sprint</label><select id="m2">${spOpts}</select></div>
+    <div class="form-group"><label>Responsável</label><select id="m3">${uOpts}</select></div>`,
+  ()=>{
+    const t=document.getElementById('m1').value.trim(); if(!t) return;
+    const sid=document.getElementById('m2').value;
+    state.sprints[sid].push({id:uid(),text:t,done:false,assignee:document.getElementById('m3').value});
+    log(`Adicionou tarefa "${t}" ao ${sid}`); schedSave(); closeModal(); render();
+  });
+};
+
+document.getElementById('add-risk-btn').onclick=()=>{
+  showModal('Novo risco',`
+    <div class="form-group"><label>Descrição</label><input id="m1" placeholder="Descreva o risco" /></div>
+    <div class="form-group"><label>Probabilidade</label><select id="m2"><option>Alta</option><option>Média</option><option>Baixa</option></select></div>
+    <div class="form-group"><label>Impacto</label><select id="m3"><option>Alto</option><option>Médio</option><option>Baixo</option></select></div>
+    <div class="form-group"><label>Resposta / mitigação</label><textarea id="m4" placeholder="Como mitigar?"></textarea></div>
+    <div class="form-group"><label>Responsável</label><select id="m5">${uOpts}</select></div>`,
+  ()=>{
+    const d=document.getElementById('m1').value.trim(); if(!d) return;
+    state.risks.push({id:uid(),desc:d,prob:document.getElementById('m2').value,impact:document.getElementById('m3').value,resp:document.getElementById('m4').value,owner:document.getElementById('m5').value});
+    log(`Registrou risco "${d}"`); schedSave(); closeModal(); render();
+  });
+};
+
+document.getElementById('add-stake-btn').onclick=()=>{
+  showModal('Novo stakeholder',`
+    <div class="form-group"><label>Nome</label><input id="m1" placeholder="Nome ou função" /></div>
+    <div class="form-group"><label>Papel</label><input id="m2" placeholder="Ex: Revisor externo" /></div>
+    <div class="form-group"><label>Influência</label><select id="m3"><option>Alta</option><option>Média</option><option>Baixa</option></select></div>
+    <div class="form-group"><label>Engajamento</label><select id="m4"><option>Ativo</option><option>Apoiador</option><option>Neutro</option><option>Resistente</option></select></div>`,
+  ()=>{
+    const n=document.getElementById('m1').value.trim(); if(!n) return;
+    state.stakeholders.push({id:uid(),name:n,role:document.getElementById('m2').value,influence:document.getElementById('m3').value,engagement:document.getElementById('m4').value});
+    log(`Adicionou stakeholder "${n}"`); schedSave(); closeModal(); render();
+  });
+};
+
+document.getElementById('add-quality-btn').onclick=()=>{
+  showModal('Novo critério de qualidade',`
+    <div class="form-group"><label>Critério</label><input id="m1" placeholder="Descreva o critério" /></div>`,
+  ()=>{
+    const c=document.getElementById('m1').value.trim(); if(!c) return;
+    state.quality.push({id:uid(),criterion:c,done:false});
+    log(`Adicionou critério "${c}"`); schedSave(); closeModal(); render();
+  });
+};
+
+// ---- NAVIGATION ----
+document.querySelectorAll('.nav-item').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+    document.getElementById('content').scrollTop=0;
+  });
+});
+
+document.querySelectorAll('.pmbok-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.pmbok-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPmbok=btn.dataset.ptab;
+    document.getElementById('pmbok-riscos').style.display=currentPmbok==='riscos'?'':'none';
+    document.getElementById('pmbok-stakeholders').style.display=currentPmbok==='stakeholders'?'':'none';
+    document.getElementById('pmbok-qualidade').style.display=currentPmbok==='qualidade'?'':'none';
+  });
+});
+
+// ---- USER PICKER ----
+function openUserPicker() {
+  const sel=document.getElementById('user-selector');
+  sel.innerHTML=USERS.map(u=>`
+    <div class="user-sel-item ${u.id===currentUser.id?'selected':''}" data-uid="${u.id}">
+      <div class="user-sel-avatar" style="background:${u.color};color:${u.tc}">${u.name.slice(-1)}</div>
+      <span class="user-sel-name">${u.name}</span>
+    </div>`).join('');
+  sel.querySelectorAll('.user-sel-item').forEach(el=>{
+    el.addEventListener('click',()=>{
+      sel.querySelectorAll('.user-sel-item').forEach(e=>e.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+  document.getElementById('user-modal').classList.add('open');
+}
+document.getElementById('user-confirm').onclick=()=>{
+  const sel=document.querySelector('.user-sel-item.selected');
+  if(sel) currentUser=USERS.find(u=>u.id===sel.dataset.uid)||currentUser;
+  localStorage.setItem('scipm-user', currentUser.id);
+  document.getElementById('user-modal').classList.remove('open');
+  renderUserHeader();
+  log(`Entrou como ${currentUser.name}`); schedSave(); renderLog();
+};
+document.getElementById('user-pill-btn').onclick=openUserPicker;
+document.getElementById('user-modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('user-modal')) document.getElementById('user-modal').classList.remove('open');
+});
+
+// ---- SYNC BUTTON ----
+document.getElementById('sync-btn').onclick=syncFromServer;
+
+// ---- AUTO SYNC every 10s ----
+setInterval(syncFromServer, 10000);
+
+// ---- INIT ----
+const savedUid = localStorage.getItem('scipm-user');
+currentUser = USERS.find(u=>u.id===savedUid)||USERS[0];
+
+setTimeout(()=>{
+  document.getElementById('splash').style.opacity='0';
+  setTimeout(()=>{
+    document.getElementById('splash').style.display='none';
+    document.getElementById('app').style.display='flex';
+    loadState();
+    // Se nunca escolheu usuário, abre picker
+    if(!savedUid) setTimeout(openUserPicker, 600);
+  }, 500);
+}, 1800);
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
